@@ -1,32 +1,37 @@
 <template>
-  <div class="hello">
-    <h1>{{ msg }}</h1>
-    <p>
-      For a guide and recipes on how to configure / customize this project,<br>
-      check out the
-      <a href="https://cli.vuejs.org" target="_blank" rel="noopener">vue-cli documentation</a>.
-    </p>
-    <h3>Installed CLI Plugins</h3>
-    <ul>
-      <li><a href="https://github.com/vuejs/vue-cli/tree/dev/packages/%40vue/cli-plugin-babel" target="_blank" rel="noopener">babel</a></li>
-      <li><a href="https://github.com/vuejs/vue-cli/tree/dev/packages/%40vue/cli-plugin-eslint" target="_blank" rel="noopener">eslint</a></li>
-    </ul>
-    <h3>Essential Links</h3>
-    <ul>
-      <li><a href="https://vuejs.org" target="_blank" rel="noopener">Core Docs</a></li>
-      <li><a href="https://forum.vuejs.org" target="_blank" rel="noopener">Forum</a></li>
-      <li><a href="https://chat.vuejs.org" target="_blank" rel="noopener">Community Chat</a></li>
-      <li><a href="https://twitter.com/vuejs" target="_blank" rel="noopener">Twitter</a></li>
-      <li><a href="https://news.vuejs.org" target="_blank" rel="noopener">News</a></li>
-    </ul>
-    <h3>Ecosystem</h3>
-    <ul>
-      <li><a href="https://router.vuejs.org" target="_blank" rel="noopener">vue-router</a></li>
-      <li><a href="https://vuex.vuejs.org" target="_blank" rel="noopener">vuex</a></li>
-      <li><a href="https://github.com/vuejs/vue-devtools#vue-devtools" target="_blank" rel="noopener">vue-devtools</a></li>
-      <li><a href="https://vue-loader.vuejs.org" target="_blank" rel="noopener">vue-loader</a></li>
-      <li><a href="https://github.com/vuejs/awesome-vue" target="_blank" rel="noopener">awesome-vue</a></li>
-    </ul>
+  <div class="login-page">
+    <div class="login-card">
+      <h1>{{ msg }}</h1>
+      <h2>Student Login</h2>
+
+      <form @submit.prevent="handleLogin">
+        <label for="identity">Student ID or Email</label>
+        <input
+          id="identity"
+          v-model="form.identity"
+          type="text"
+          placeholder="Enter student ID or email"
+          required
+        />
+
+        <label for="password">Password</label>
+        <input
+          id="password"
+          v-model="form.password"
+          type="password"
+          placeholder="Enter password"
+          required
+        />
+
+        <button type="submit" :disabled="loading">
+          {{ loading ? 'Logging in...' : 'Login' }}
+        </button>
+      </form>
+
+      <p v-if="message" :class="isError ? 'error' : 'success'">
+        {{ message }}
+      </p>
+    </div>
   </div>
 </template>
 
@@ -35,24 +40,126 @@ export default {
   name: 'HelloWorld',
   props: {
     msg: String
+  },
+  data() {
+    return {
+      loading: false,
+      message: '',
+      isError: false,
+      form: {
+        identity: '',
+        password: ''
+      }
+    }
+  },
+  methods: {
+    async handleLogin() {
+      this.loading = true
+      this.message = ''
+      this.isError = false
+
+      try {
+        const response = await fetch('/smartcourseregistrationsystem/backend/student_login/login.php', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(this.form)
+        })
+
+        const result = await response.json()
+
+        if (!response.ok || !result.success) {
+          this.isError = true
+          this.message = result.message || 'Login failed.'
+          return
+        }
+
+        this.message = `Welcome, ${result.student.name}`
+      } catch (error) {
+        this.isError = true
+        this.message = 'Server error. Please try again.'
+      } finally {
+        this.loading = false
+      }
+    }
   }
 }
 </script>
 
-<!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped>
-h3 {
-  margin: 40px 0 0;
+.login-page {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-ul {
-  list-style-type: none;
-  padding: 0;
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  background: #fff;
+  text-align: left;
 }
-li {
-  display: inline-block;
-  margin: 0 10px;
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
 }
-a {
-  color: #42b983;
+
+h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+input {
+  padding: 10px 12px;
+  border: 1px solid #ccd1d7;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #124fba;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+p {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.success {
+  color: #0d7b3d;
+}
+
+.error {
+  color: #c62828;
 }
 </style>
